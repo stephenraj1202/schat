@@ -5,10 +5,10 @@ import (
 	"schat/websocket"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gorilla/websocket"
+	ws "github.com/gorilla/websocket"
 )
 
-var upgrader = websocket.Upgrader{
+var upgrader = ws.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
 		return true
 	},

@@ -8,44 +8,44 @@ import (
 
 type Config struct {
 	Server struct {
-		Port           string
-		Domain         string
-		AllowedDomain  string
-		SessionTimeout int
+		Port           string `ini:"port"`
+		Domain         string `ini:"domain"`
+		AllowedDomain  string `ini:"allowed_domain"`
+		SessionTimeout int    `ini:"session_timeout"`
 	}
 	Database struct {
-		Host     string
-		Port     string
-		User     string
-		Password string
-		Database string
+		Host     string `ini:"host"`
+		Port     string `ini:"port"`
+		User     string `ini:"user"`
+		Password string `ini:"password"`
+		Database string `ini:"database"`
 	}
 	Redis struct {
-		Host     string
-		Port     string
-		Password string
-		DB       int
+		Host     string `ini:"host"`
+		Port     string `ini:"port"`
+		Password string `ini:"password"`
+		DB       int    `ini:"db"`
 	}
 	SMTP struct {
-		Host     string
-		Port     int
-		Username string
-		Password string
-		From     string
+		Host     string `ini:"host"`
+		Port     int    `ini:"port"`
+		Username string `ini:"username"`
+		Password string `ini:"password"`
+		From     string `ini:"from"`
 	}
 	Security struct {
-		AESKey    string
-		JWTSecret string
+		AESKey    string `ini:"aes_key"`
+		JWTSecret string `ini:"jwt_secret"`
 	}
 	Meeting struct {
-		JitsiDomain string
+		JitsiDomain string `ini:"jitsi_domain"`
 	}
 }
 
 var AppConfig Config
 
 func LoadConfig() {
-	cfg, err := ini.Load("config.ini")
+	cfg, err := ini.Load("/opt/schat/config.ini")
 	if err != nil {
 		log.Fatal("Failed to load config.ini:", err)
 	}
