@@ -48,7 +48,7 @@ func (h *Hub) Run() {
 			h.mu.Lock()
 			h.Clients[client.UserID] = client
 			h.mu.Unlock()
-			log.Printf("Client %d connected", client.UserID)
+			log.Printf("✅ Client %d connected. Total clients: %d", client.UserID, len(h.Clients))
 
 		case client := <-h.Unregister:
 			h.mu.Lock()
@@ -57,23 +57,48 @@ func (h *Hub) Run() {
 				close(client.Send)
 			}
 			h.mu.Unlock()
-			log.Printf("Client %d disconnected", client.UserID)
+			log.Printf("❌ Client %d disconnected. Total clients: %d", client.UserID, len(h.Clients))
 
 		case message := <-h.Broadcast:
 			var msg WSMessage
 			json.Unmarshal(message, &msg)
+			log.Printf("📨 Broadcasting message from user %d", msg.SenderID)
 
 			h.mu.RLock()
+			// Send to all relevant clients
 			if msg.ReceiverID != nil {
-				if client, ok := h.Clients[*msg.ReceiverID]; ok {
+				// Direct message - send to both sender and receiver
+				log.Printf("📤 Direct message: %d -> %d", msg.SenderID, *msg.ReceiverID)
+				for _, userID := range []uint{msg.SenderID, *msg.ReceiverID} {
+					if client, ok := h.Clients[userID]; ok {
+						select {
+						case client.Send <- message:
+							log.Printf("✅ Sent to user %d", userID)
+						default:
+							log.Printf("❌ Failed to send to user %d", userID)
+							close(client.Send)
+							delete(h.Clients, client.UserID)
+						}
+					} else {
+						log.Printf("⚠️ User %d not connected", userID)
+					}
+				}
+			} else if msg.GroupID != nil {
+				// Group message - send to all connected clients
+				log.Printf("📤 Group message to group %d", *msg.GroupID)
+				for _, client := range h.Clients {
 					select {
 					case client.Send <- message:
+						log.Printf("✅ Sent to user %d", client.UserID)
 					default:
+						log.Printf("❌ Failed to send to user %d", client.UserID)
 						close(client.Send)
 						delete(h.Clients, client.UserID)
 					}
 				}
-			} else if msg.GroupID != nil {
+			} else {
+				// Broadcast to all
+				log.Printf("📤 Broadcasting to all %d clients", len(h.Clients))
 				for _, client := range h.Clients {
 					select {
 					case client.Send <- message:

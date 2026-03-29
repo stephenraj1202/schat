@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"schat/database"
 	"schat/utils"
+	"schat/websocket"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -40,6 +42,18 @@ func SendMessage(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to send message"})
 		return
 	}
+
+	// Broadcast message via WebSocket
+	hub := c.MustGet("hub").(*websocket.Hub)
+	wsMessage := map[string]interface{}{
+		"type":        "message",
+		"data":        message,
+		"sender_id":   userID,
+		"receiver_id": input.ReceiverID,
+		"group_id":    input.GroupID,
+	}
+	msgBytes, _ := json.Marshal(wsMessage)
+	hub.Broadcast <- msgBytes
 
 	c.JSON(http.StatusCreated, gin.H{"message": message})
 }

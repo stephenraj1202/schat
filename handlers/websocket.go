@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"schat/utils"
 	"schat/websocket"
 
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,21 @@ var upgrader = ws.Upgrader{
 
 func HandleWebSocket(hub *websocket.Hub) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID := c.GetUint("user_id")
+		// Get token from query parameter for WebSocket
+		token := c.Query("token")
+		if token == "" {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Token required"})
+			return
+		}
+
+		// Validate token
+		claims, err := utils.ValidateToken(token)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+			return
+		}
+
+		userID := claims.UserID
 
 		conn, err := upgrader.Upgrade(c.Writer, c.Request, nil)
 		if err != nil {
